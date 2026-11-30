@@ -31,6 +31,7 @@ Tally.DEFAULTS = {
     goldStep = 10,                                                          -- gold per fill of the Gold bar
     last = "xp",                                                            -- the state the bar was left on
     minimap = { hide = false, angle = 290 }, -- (Toaster's button sits at 200, Atelier's at 245)
+    hideSecondary = true,                    -- hide the stock second bar (see Bar.lua), which would show as an extra bar
 }
 
 local function fill(into, from)

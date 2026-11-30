@@ -110,7 +110,7 @@ local STEP = { min = 1, max = 100, step = 1 }
 
 local category, panel
 local checks = {}
-local slider, minimapCheck
+local slider, minimapCheck, stockCheck
 
 local function muted(text) text:SetTextColor(MUTED[1], MUTED[2], MUTED[3]) end
 
@@ -126,6 +126,7 @@ local function refresh()
     end
     slider:Set(db.goldStep)
     minimapCheck:SetChecked(Tally.isMinimapButtonShown()) -- (Minimap.lua)
+    stockCheck:SetChecked(db.hideSecondary ~= false)
 end
 
 local function heading(text, anchor, gap)
@@ -183,6 +184,15 @@ local function createPanel()
     minimapCheck:SetPoint("TOPLEFT", minimap, "BOTTOMLEFT", 0, -6)
     minimapCheck:SetScript("OnClick", function(self)
         Tally.setMinimapButtonShown(self:GetChecked())
+    end)
+
+    local stock = heading("Stock bars", minimapCheck, L.GROUP)
+    stockCheck = Page.check(panel, "Hide the stock second bar",
+        "Tally covers the stock experience bar; the game's second bar (reputation or honor) sits elsewhere and would show as an extra one. On by default.")
+    stockCheck:SetPoint("TOPLEFT", stock, "BOTTOMLEFT", 0, -6)
+    stockCheck:SetScript("OnClick", function(self)
+        Tally.db().hideSecondary = self:GetChecked() and true or false
+        Tally.update()
     end)
 
     panel.OnRefresh = refresh

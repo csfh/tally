@@ -83,6 +83,31 @@ table.sort(touched)
 is(table.concat(touched, ","), "GetFrameLevel,GetWidth", "the stock container is only ever read (width and level)")
 
 --------------------------------------------------------------------------------
+-- The stock second bar: made see-through while Tally is up, given back on request and in Edit Mode
+--------------------------------------------------------------------------------
+
+local function alphas(secondary)
+    local list = {}
+    for i, stock in ipairs(secondary.bars) do list[i] = (last(stock, "SetAlpha") or {})[1] end
+    return table.concat(list, ",")
+end
+local sb = boot({ secondaryBars = 3 })
+sb.boot()
+is(alphas(sb.game.secondary), "0,0,0", "the stock second bar's bars are see-through while Tally is up")
+is(count(sb.game.secondary, "SetAlpha"), 0, "and the container's own alpha (the stock fade) is never touched")
+is(count(sb.game.secondary, "Hide"), 0, "nor is the container hidden")
+sb.registered["EditMode.Enter"]()
+is(alphas(sb.game.secondary), "1,1,1", "Edit Mode gives them back")
+sb.registered["EditMode.Exit"]()
+is(alphas(sb.game.secondary), "0,0,0", "and leaving Edit Mode takes them away again")
+sb.env.TallyDB.hideSecondary = false
+sb.tally.update()
+is(alphas(sb.game.secondary), "1,1,1", "the page switch off: the stock bar is left as it was")
+local plain = boot({}) -- no second container at all (a client without one): nothing to tuck, nothing breaks
+plain.boot()
+check(plain.tally.bar ~= nil, "no second container: the bar is still made")
+
+--------------------------------------------------------------------------------
 -- Clicking through the states
 --------------------------------------------------------------------------------
 

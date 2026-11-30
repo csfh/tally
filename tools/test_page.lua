@@ -61,13 +61,18 @@ check(w.printed[#w.printed]:find("/tally reset"), "anything else prints the comm
 --------------------------------------------------------------------------------
 
 local checks = ofKind(w, "CheckButton")
-is(#checks, 5, "four state switches and the minimap switch")
-local xp, rep, honor, gold, minimapSwitch = checks[1], checks[2], checks[3], checks[4], checks[5]
+is(#checks, 6, "four state switches, the minimap switch and the stock bar switch")
+local xp, rep, honor, gold, minimapSwitch, stockSwitch = checks[1], checks[2], checks[3], checks[4], checks[5], checks[6]
 panel.scripts.OnShow()
 check(xp.checked and rep.checked and honor.checked and gold.checked, "every state starts switched on")
 check(xp.enabled and gold.enabled, "and none is locked while more than one is on")
 
 local db = w.env.TallyDB
+check(stockSwitch.checked, "the stock second bar starts hidden")
+press(stockSwitch, false)
+is(db.hideSecondary, false, "giving the stock second bar back is saved")
+press(stockSwitch, true)
+is(db.hideSecondary, true, "and hiding it again")
 press(xp, false)
 is(db.enabled.xp, false, "switching a state off is saved")
 local bar = w.tally.bar

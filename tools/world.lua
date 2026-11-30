@@ -126,6 +126,13 @@ function W.boot(config, addon)
         print = function(...) printed[#printed + 1] = table.concat({ ... }, " ") end,
         StaticPopupDialogs = {}, StaticPopup_Show = function() end, CANCEL = "Cancel",
     }
+    if game.secondaryBars then -- the stock second container, with that many bars inside
+        local secondary = newObject("container")
+        secondary.bars = {}
+        for i = 1, game.secondaryBars do secondary.bars[i] = newObject("statusbar", secondary) end
+        env.SecondaryStatusTrackingBarContainer = secondary
+        game.secondary = secondary
+    end
     env.Minimap.width = 140
     env.Minimap.GetCenter = function() return 100, 100 end
     env.Minimap.GetEffectiveScale = function() return 1 end

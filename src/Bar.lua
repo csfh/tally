@@ -105,6 +105,23 @@ local function honorInPlay()
 end
 Tally.honorInPlay = honorInPlay -- (for /tally honor and the tests)
 
+-- Tally covers the stock main container exactly. The stock UI has a second one, SecondaryStatusTrackingBarContainer
+-- (the reputation or honor bar when experience takes the main one), which Edit Mode lets you put anywhere: it is not
+-- under Tally's bar, so it showed as an extra bar. While Tally is up, the bars inside it are made see-through: their
+-- own alpha, because the container's alpha is what the stock fade animations drive, and the stock code never sets a
+-- bar's. Nothing is hidden, hooked or moved, and the page switch (or Edit Mode) gives the bars back.
+local function tuckSecondary(hidden)
+    local container = _G.SecondaryStatusTrackingBarContainer
+    local stockBars = container and container.bars
+    if type(stockBars) ~= "table" then return end
+    for _, stock in pairs(stockBars) do
+        if type(stock) == "table" and stock.SetAlpha then stock:SetAlpha(hidden and 0 or 1) end
+    end
+end
+
+local function secondaryHidden() return not (db and db.hideSecondary == false) end
+Tally.tuckSecondary = function() tuckSecondary(secondaryHidden()) end -- (the page switch calls this)
+
 function Tally.snapshot()
     local snapshot = { now = GetTime(), money = readable(GetMoney()) }
     if experienceOn() then
@@ -124,6 +141,7 @@ end
 
 function Tally.update()
     if not (bar and readings) then return end
+    tuckSecondary(secondaryHidden() and bar.frame:IsShown())
     local snapshot = Tally.snapshot()
     current = readings.pick(snapshot, db.enabled, db.last)
     Tally.draw(bar, current and readings.read(current, snapshot) or Readings.NONE)
@@ -202,8 +220,8 @@ local function create()
     -- Edit Mode is how the stock bar is moved, and its selection frame sits under this one: step aside while it is
     -- open.
     if EventRegistry and EventRegistry.RegisterCallback then
-        EventRegistry:RegisterCallback("EditMode.Enter", function() frame:Hide() end, Tally)
-        EventRegistry:RegisterCallback("EditMode.Exit", function() place(); frame:Show() end, Tally)
+        EventRegistry:RegisterCallback("EditMode.Enter", function() frame:Hide(); tuckSecondary(false) end, Tally)
+        EventRegistry:RegisterCallback("EditMode.Exit", function() place(); frame:Show(); Tally.update() end, Tally)
     end
 end
 
