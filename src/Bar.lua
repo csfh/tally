@@ -107,15 +107,25 @@ Tally.honorInPlay = honorInPlay -- (for /tally honor and the tests)
 
 -- Tally covers the stock main container exactly. The stock UI has a second one, SecondaryStatusTrackingBarContainer
 -- (the reputation or honor bar when experience takes the main one), which Edit Mode lets you put anywhere: it is not
--- under Tally's bar, so it showed as an extra bar. While Tally is up, the bars inside it are made see-through: their
--- own alpha, because the container's alpha is what the stock fade animations drive, and the stock code never sets a
--- bar's. Nothing is hidden, hooked or moved, and the page switch (or Edit Mode) gives the bars back.
+-- under Tally's bar, so it showed as an extra bar. While Tally is up, what the container draws is made see-through:
+-- the bars inside it, its frame texture (BarFrameTexture) and the divider notches its pool makes. Their own alpha,
+-- because the container's is what the stock fade animations drive, and the stock code never sets theirs. Nothing is
+-- hidden, hooked or moved, and the page switch (or Edit Mode) gives it all back.
+local function fade(part, alpha)
+    if type(part) == "table" and part.SetAlpha then part:SetAlpha(alpha) end
+end
+
 local function tuckSecondary(hidden)
     local container = _G.SecondaryStatusTrackingBarContainer
-    local stockBars = container and container.bars
-    if type(stockBars) ~= "table" then return end
-    for _, stock in pairs(stockBars) do
-        if type(stock) == "table" and stock.SetAlpha then stock:SetAlpha(hidden and 0 or 1) end
+    if type(container) ~= "table" then return end
+    local alpha = hidden and 0 or 1
+    if type(container.bars) == "table" then
+        for _, stock in pairs(container.bars) do fade(stock, alpha) end
+    end
+    fade(container.BarFrameTexture, alpha)
+    local dividers = container.HorizontalDividersPool
+    if type(dividers) == "table" and dividers.EnumerateActive then
+        for divider in dividers:EnumerateActive() do fade(divider, alpha) end
     end
 end
 

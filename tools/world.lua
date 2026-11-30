@@ -130,6 +130,14 @@ function W.boot(config, addon)
         local secondary = newObject("container")
         secondary.bars = {}
         for i = 1, game.secondaryBars do secondary.bars[i] = newObject("statusbar", secondary) end
+        secondary.BarFrameTexture = newObject("texture", secondary)
+        local dividers = {}
+        for i = 1, game.secondaryBars * 2 do dividers[i] = newObject("frame", secondary) end
+        secondary.dividers = dividers
+        secondary.HorizontalDividersPool = { EnumerateActive = function()
+            local i = 0
+            return function() i = i + 1; return dividers[i] end
+        end }
         env.SecondaryStatusTrackingBarContainer = secondary
         game.secondary = secondary
     end

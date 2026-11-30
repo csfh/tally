@@ -94,10 +94,16 @@ end
 local sb = boot({ secondaryBars = 3 })
 sb.boot()
 is(alphas(sb.game.secondary), "0,0,0", "the stock second bar's bars are see-through while Tally is up")
+is(last(sb.game.secondary.BarFrameTexture, "SetAlpha")[1], 0, "its frame texture is see-through too")
+local allDividers = true
+for _, divider in ipairs(sb.game.secondary.dividers) do allDividers = allDividers and last(divider, "SetAlpha")[1] == 0 end
+check(allDividers, "and so is every divider notch")
 is(count(sb.game.secondary, "SetAlpha"), 0, "and the container's own alpha (the stock fade) is never touched")
 is(count(sb.game.secondary, "Hide"), 0, "nor is the container hidden")
 sb.registered["EditMode.Enter"]()
 is(alphas(sb.game.secondary), "1,1,1", "Edit Mode gives them back")
+is(last(sb.game.secondary.BarFrameTexture, "SetAlpha")[1], 1, "frame texture too")
+is(last(sb.game.secondary.dividers[1], "SetAlpha")[1], 1, "dividers too")
 sb.registered["EditMode.Exit"]()
 is(alphas(sb.game.secondary), "0,0,0", "and leaving Edit Mode takes them away again")
 sb.env.TallyDB.hideSecondary = false
