@@ -109,6 +109,14 @@ k.click("LeftButton") -- reputation has no faction here, so the next state with 
 is(kb.label.text, "HONOR", "classic honor: left-click goes to honor")
 is(kb.numbers.text, "12,500 / 75,000", "classic honor: the points and the cap")
 is(kb.percent.text, "16%", "classic honor: the percent of the cap")
+-- the real client (a screenshot of it): the honor-level API is there but stuck at level 1, 0 / 5,500, and the
+-- currency says 2,160 of 25,000: the currency is what the bar shows
+local real = boot({ honor = 0, honorLevel = 1, honorCurrency = { quantity = 2160, maxQuantity = 25000, discovered = true } })
+real.boot()
+local honorNow = real.tally.honorInPlay()
+is(honorNow.points, 2160, "both honor sources present: the currency wins (points)")
+is(honorNow.cap, 25000, "both honor sources present: the currency wins (cap)")
+check(honorNow.cur == nil, "both honor sources present: not the stuck honor level")
 local none = boot({ classicHonor = true, honorCurrency = { quantity = 0, maxQuantity = 0, discovered = false } })
 none.boot()
 check(none.tally.honorInPlay() == nil, "classic honor never earned (not discovered): nothing to show")

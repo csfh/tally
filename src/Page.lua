@@ -103,7 +103,7 @@ local STATES = {
     { key = "xp", label = "Experience", tip = "Level progress, with the rested bonus. Skipped at max level." },
     { key = "reputation", label = "Reputation", tip = "The faction you are watching. Skipped when you watch none." },
     { key = "honor", label = "Honor",
-      tip = "Honor: progress and level where the game has honor levels, otherwise the honor points you hold. Skipped when the game reports none." },
+      tip = "Honor: the honor points you hold, filled towards the cap; honor level progress only on a client without that currency. Skipped when the game reports none." },
     { key = "gold", label = "Gold per hour", tip = "What you earn per hour this session, and the session's total." },
 }
 local STEP = { min = 1, max = 100, step = 1 }

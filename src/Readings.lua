@@ -10,9 +10,9 @@
 --       reputation = { name, standing, lo, hi, label, color },  the watched faction; nil if none
 --                                                            (standing within lo..hi; label the standing's name;
 --                                                            color {r,g,b} the standing's colour, optional)
---       honor = { cur, total, level }                        honor levels (UnitHonor); or, on the Classic client where
---             | { points, cap },                             honor is a currency, the points held and the currency's
---                                                            cap (nil if it has none); nil if honor is not in play
+--       honor = { points, cap }                              honor as a currency (the Forever client): the points held
+--             | { cur, total, level },                       and the cap (nil if none); or, with no such currency, honor
+--                                                            levels (UnitHonor); nil if honor is not in play
 --   }
 --
 --   local readings = Readings.new(settings)       settings.goldStep: gold per fill of the Gold bar (default 10)

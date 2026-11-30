@@ -48,10 +48,10 @@ local function watchedFaction()
     }
 end
 
--- Honor, two ways. Where the client has the honor-level API (UnitHonor), the bar fills towards the next level. The
--- Classic-family client (the Forever one) has no such level: honor there is a currency, the points you hold, which
--- the stock UI reads with C_CurrencyInfo.GetCurrencyInfo(CLASSIC_HONOR_CURRENCY_ID), so the bar shows the points and,
--- if the game gives the currency a cap, fills towards it.
+-- Honor, two ways. On the Forever (Classic-family) client honor is a currency, the Honor Points you hold (what the
+-- Currency tab shows, read with C_CurrencyInfo.GetCurrencyInfo(CLASSIC_HONOR_CURRENCY_ID)): the bar shows the points
+-- and fills towards the currency's cap. That client also has the retail honor-level API (UnitHonor), but it stands at
+-- level 1, 0 / 5,500 whatever you earn, so it is only the fallback for a client that has no honor currency.
 local CLASSIC_HONOR_CURRENCY_ID = 1901 -- Constants.CurrencyConsts.CLASSIC_HONOR_CURRENCY_ID, if the client names it
 
 local function honorCurrency()
@@ -66,13 +66,15 @@ local function honorCurrency()
 end
 
 local function honorInPlay()
+    local points = honorCurrency()
+    if points then return points end
     if UnitHonor and UnitHonorMax then
         local cur, total = readable(UnitHonor("player")), readable(UnitHonorMax("player"))
         if type(cur) == "number" and type(total) == "number" and total > 0 then
             return { cur = cur, total = total, level = UnitHonorLevel and readable(UnitHonorLevel("player")) or nil }
         end
     end
-    return honorCurrency()
+    return nil
 end
 Tally.honorInPlay = honorInPlay -- (for /tally honor and the tests)
 
