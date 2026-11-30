@@ -49,16 +49,43 @@ local function watchedFaction()
 end
 
 -- Honor, two ways. On the Forever (Classic-family) client honor is a currency, the Honor Points you hold (what the
--- Currency tab shows, read with C_CurrencyInfo.GetCurrencyInfo(CLASSIC_HONOR_CURRENCY_ID)): the bar shows the points
+-- Currency tab shows, read with C_CurrencyInfo.GetCurrencyInfo, see findHonorCurrency): the bar shows the points
 -- and fills towards the currency's cap. That client also has the retail honor-level API (UnitHonor), but it stands at
 -- level 1, 0 / 5,500 whatever you earn, so it is only the fallback for a client that has no honor currency.
-local CLASSIC_HONOR_CURRENCY_ID = 1901 -- Constants.CurrencyConsts.CLASSIC_HONOR_CURRENCY_ID, if the client names it
+local function honorNamed(name) return type(name) == "string" and name:find("[Hh]onor") ~= nil end
+
+-- The Honor Points currency, and the id it was found under. On the Forever client it is 1792 (Constants HONOR_CURRENCY_ID:
+-- Almanac's snapshot of the live client lists "Honor Points" as 1792, 2160 of 25,000), not the Classic id 1901. Both
+-- ids are tried, 1792 first, and one is accepted only when the game answers with a currency named like honor; failing
+-- that, whatever the Currency tab lists as honor. (The id is looked for rather than trusted: a wrong one reads as
+-- "no honor".)
+local function findHonorCurrency()
+    local api = C_CurrencyInfo
+    if not (api and api.GetCurrencyInfo) then return nil end
+    local consts = _G.Constants and _G.Constants.CurrencyConsts
+    local ids = { consts and consts.HONOR_CURRENCY_ID or 1792, consts and consts.CLASSIC_HONOR_CURRENCY_ID or 1901 }
+    for _, id in ipairs(ids) do
+        local ok, info = pcall(api.GetCurrencyInfo, id)
+        if ok and type(info) == "table" and honorNamed(readable(info.name)) then return info, id end
+    end
+    if api.GetCurrencyListSize and api.GetCurrencyListInfo then
+        local ok, size = pcall(api.GetCurrencyListSize)
+        for index = 1, ok and type(size) == "number" and size or 0 do
+            local listed, entry = pcall(api.GetCurrencyListInfo, index)
+            if listed and type(entry) == "table" and not entry.isHeader and honorNamed(readable(entry.name)) then
+                local id = readable(entry.currencyID)
+                local full = id and select(2, pcall(api.GetCurrencyInfo, id))
+                return type(full) == "table" and full or entry, id
+            end
+        end
+    end
+    return nil
+end
+Tally.findHonorCurrency = findHonorCurrency -- (for /tally honor and the tests)
 
 local function honorCurrency()
-    local consts = _G.Constants and _G.Constants.CurrencyConsts
-    local id = consts and consts.CLASSIC_HONOR_CURRENCY_ID or CLASSIC_HONOR_CURRENCY_ID
-    local info = C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo and C_CurrencyInfo.GetCurrencyInfo(id)
-    if type(info) ~= "table" then return nil end
+    local info = findHonorCurrency()
+    if not info then return nil end
     local points = readable(info.quantity)
     if type(points) ~= "number" or info.discovered == false then return nil end -- never earned any: nothing to show
     local cap = readable(info.maxQuantity)

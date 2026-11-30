@@ -95,8 +95,15 @@ function W.boot(config, addon)
         UnitHonor = (not game.classicHonor) and function() return game.honor end or nil,
         UnitHonorMax = (not game.classicHonor) and function() return game.honor and 1000 end or nil,
         UnitHonorLevel = (not game.classicHonor) and function() return game.honorLevel end or nil,
-        -- the Classic client: honor is a currency (id 1901); game.honorCurrency = a CurrencyInfo, or nil for "no answer"
-        C_CurrencyInfo = { GetCurrencyInfo = function(id) return id == 1901 and game.honorCurrency or nil end },
+        -- the Forever client: honor is a currency (id 1792, or game.honorId); game.honorCurrency = a CurrencyInfo, or nil for "no answer"
+        C_CurrencyInfo = {
+            GetCurrencyInfo = function(id)
+                if game.honorCurrencyId and id == game.honorCurrencyId and game.honorCurrency then return game.honorCurrency end
+                return id == (game.honorId or 1792) and game.honorCurrency or nil
+            end,
+            GetCurrencyListSize = game.currencyList and function() return #game.currencyList end or nil,
+            GetCurrencyListInfo = game.currencyList and function(i) return game.currencyList[i] end or nil,
+        },
         C_Reputation = { GetWatchedFactionData = function() return game.faction end },
         FACTION_BAR_COLORS = { [4] = { r = 0.1, g = 0.7, b = 0.2 } },
         FACTION_STANDING_LABEL4 = "Friendly",

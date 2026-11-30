@@ -218,12 +218,15 @@ SlashCmdList.TALLY = function(msg)
     elseif msg == "honor" then
         -- what the game says about honor, for when the honor state does not show: a client that answers differently
         -- from what Tally expects is visible here
-        local info = C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo and C_CurrencyInfo.GetCurrencyInfo(1901)
+        local info, id = Tally.findHonorCurrency and Tally.findHonorCurrency()
         print("|cff55ff55Tally|r honor: UnitHonor=" .. tostring(UnitHonor and UnitHonor("player"))
             .. " UnitHonorMax=" .. tostring(UnitHonorMax and UnitHonorMax("player"))
-            .. " currency 1901: " .. (type(info) == "table"
-                and ("quantity=" .. tostring(info.quantity) .. " max=" .. tostring(info.maxQuantity)
-                    .. " discovered=" .. tostring(info.discovered)) or tostring(info)))
+            .. " UnitHonorLevel=" .. tostring(UnitHonorLevel and UnitHonorLevel("player")))
+        print("|cff55ff55Tally|r honor currency: " .. (type(info) == "table"
+            and ("id " .. tostring(id) .. " name=" .. tostring(info.name) .. " quantity=" .. tostring(info.quantity)
+                .. " max=" .. tostring(info.maxQuantity) .. " discovered=" .. tostring(info.discovered))
+            or ("not found (C_CurrencyInfo " .. tostring(C_CurrencyInfo ~= nil) .. ", GetCurrencyInfo "
+                .. tostring(C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo ~= nil) .. ")")))
         local honor = Tally.honorInPlay and Tally.honorInPlay()
         print("|cff55ff55Tally|r honor bar reads: " .. (honor and (honor.points
             and ("points " .. tostring(honor.points) .. (honor.cap and (" of " .. honor.cap) or ""))

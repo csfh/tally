@@ -102,31 +102,44 @@ c.click("LeftButton")
 is(cb.label.text, "XP \194\183 LV 12", "left-click wraps to experience")
 
 -- the Classic client has no UnitHonor: honor is the currency
-local k = boot({ classicHonor = true, honorCurrency = { quantity = 12500, maxQuantity = 75000, discovered = true } })
+local k = boot({ classicHonor = true, honorCurrency = { name = "Honor Points", quantity = 12500, maxQuantity = 75000, discovered = true } })
 k.boot()
 local kb = k.tally.bar
 k.click("LeftButton") -- reputation has no faction here, so the next state with data is honor
 is(kb.label.text, "HONOR", "classic honor: left-click goes to honor")
 is(kb.numbers.text, "12,500 / 75,000", "classic honor: the points and the cap")
 is(kb.percent.text, "16%", "classic honor: the percent of the cap")
+-- an id Tally knows but a client that uses the other one (1901): still found
+local classic = boot({ classicHonor = true, honorId = 1901, honorCurrency = { name = "Honor Points", quantity = 300, maxQuantity = 0, discovered = true } })
+classic.boot()
+is(classic.tally.honorInPlay().points, 300, "honor found under the Classic id 1901 too")
 -- the real client (a screenshot of it): the honor-level API is there but stuck at level 1, 0 / 5,500, and the
 -- currency says 2,160 of 25,000: the currency is what the bar shows
-local real = boot({ honor = 0, honorLevel = 1, honorCurrency = { quantity = 2160, maxQuantity = 25000, discovered = true } })
+local real = boot({ honor = 0, honorLevel = 1, honorCurrency = { name = "Honor Points", quantity = 2160, maxQuantity = 25000, discovered = true } })
 real.boot()
 local honorNow = real.tally.honorInPlay()
-is(honorNow.points, 2160, "both honor sources present: the currency wins (points)")
+is(honorNow.points, 2160, "both honor sources present: the currency wins (points), found under 1792 as on the real client")
 is(honorNow.cap, 25000, "both honor sources present: the currency wins (cap)")
 check(honorNow.cur == nil, "both honor sources present: not the stuck honor level")
-local none = boot({ classicHonor = true, honorCurrency = { quantity = 0, maxQuantity = 0, discovered = false } })
+local none = boot({ classicHonor = true, honorCurrency = { name = "Honor Points", quantity = 0, maxQuantity = 0, discovered = false } })
 none.boot()
 check(none.tally.honorInPlay() == nil, "classic honor never earned (not discovered): nothing to show")
 local silent = boot({ classicHonor = true })
 silent.boot()
 check(silent.tally.honorInPlay() == nil, "classic honor the game does not answer for: nothing to show")
-local uncapped = boot({ classicHonor = true, honorCurrency = { quantity = 777, maxQuantity = 0, discovered = true } })
+local uncapped = boot({ classicHonor = true, honorCurrency = { name = "Honor Points", quantity = 777, maxQuantity = 0, discovered = true } })
 uncapped.boot()
 is(uncapped.tally.honorInPlay().points, 777, "classic honor without a cap: the points")
 check(uncapped.tally.honorInPlay().cap == nil, "classic honor without a cap: no cap")
+-- an id Tally does not know: the currency is found by name in the Currency tab's list
+local listed = boot({ classicHonor = true, honorCurrencyId = 4242, honorCurrency = { name = "Honor Points", quantity = 2160, maxQuantity = 25000, discovered = true },
+    currencyList = { { isHeader = true, name = "Player vs. Player" }, { isHeader = false, name = "Honor Points", currencyID = 4242 } } })
+listed.boot()
+is(listed.tally.honorInPlay().points, 2160, "honor found by name in the currency list when its id is unknown")
+-- a currency of the known id that is not honor (another client's numbering) is not taken for it
+local other = boot({ classicHonor = true, honorCurrency = { name = "Darkmoon Prize Ticket", quantity = 5, maxQuantity = 0, discovered = true } })
+other.boot()
+check(other.tally.honorInPlay() == nil, "a currency under the honor id that is not named like honor is not honor")
 c.click("RightButton")
 is(cb.label.text, "GOLD/HR", "right-click goes back (and wraps)")
 is(c.env.TallyDB.last, "gold", "the state is remembered in the saved settings")
