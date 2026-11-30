@@ -113,6 +113,18 @@ is(honor.fill, 0.25, "honor fill")
 is(r.read("honor", snap({ honor = { cur = 1, total = 10 } })).label, "HONOR", "honor label without a level")
 check(r.read("honor", snap()) == nil, "no honor is no data")
 check(r.read("honor", snap({ honor = { cur = 0, total = 0 } })) == nil, "honor with nothing to reach is no data")
+-- honor as a currency (the Classic client): the points, filled towards the cap if there is one
+local points = r.read("honor", snap({ honor = { points = 12500, cap = 75000 } }))
+is(points.label, "HONOR", "honor points label")
+is(points.percent, "16%", "honor points percent of the cap")
+is(points.numbers, "12,500 / 75,000", "honor points numbers")
+check(math.abs(points.fill - 12500 / 75000) < 1e-9, "honor points fill towards the cap")
+local uncapped = r.read("honor", snap({ honor = { points = 4321 } }))
+is(uncapped.numbers, "4,321", "honor points with no cap: just the points")
+is(uncapped.percent, "", "honor points with no cap: no percent")
+check(uncapped.fill == nil, "honor points with no cap: no fill")
+is(r.read("honor", snap({ honor = { points = 90000, cap = 75000 } })).fill, 1, "honor points above the cap fill the bar")
+is(r.read("honor", snap({ honor = { points = 0, cap = 75000 } })).percent, "0%", "no honor points yet is 0%")
 
 --------------------------------------------------------------------------------
 -- Gold per hour

@@ -48,14 +48,33 @@ local function watchedFaction()
     }
 end
 
-local function honorInPlay()
-    if not (UnitHonor and UnitHonorMax) then return nil end
-    return {
-        cur = readable(UnitHonor("player")),
-        total = readable(UnitHonorMax("player")),
-        level = UnitHonorLevel and readable(UnitHonorLevel("player")) or nil,
-    }
+-- Honor, two ways. Where the client has the honor-level API (UnitHonor), the bar fills towards the next level. The
+-- Classic-family client (the Forever one) has no such level: honor there is a currency, the points you hold, which
+-- the stock UI reads with C_CurrencyInfo.GetCurrencyInfo(CLASSIC_HONOR_CURRENCY_ID), so the bar shows the points and,
+-- if the game gives the currency a cap, fills towards it.
+local CLASSIC_HONOR_CURRENCY_ID = 1901 -- Constants.CurrencyConsts.CLASSIC_HONOR_CURRENCY_ID, if the client names it
+
+local function honorCurrency()
+    local consts = _G.Constants and _G.Constants.CurrencyConsts
+    local id = consts and consts.CLASSIC_HONOR_CURRENCY_ID or CLASSIC_HONOR_CURRENCY_ID
+    local info = C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo and C_CurrencyInfo.GetCurrencyInfo(id)
+    if type(info) ~= "table" then return nil end
+    local points = readable(info.quantity)
+    if type(points) ~= "number" or info.discovered == false then return nil end -- never earned any: nothing to show
+    local cap = readable(info.maxQuantity)
+    return { points = points, cap = type(cap) == "number" and cap > 0 and cap or nil }
 end
+
+local function honorInPlay()
+    if UnitHonor and UnitHonorMax then
+        local cur, total = readable(UnitHonor("player")), readable(UnitHonorMax("player"))
+        if type(cur) == "number" and type(total) == "number" and total > 0 then
+            return { cur = cur, total = total, level = UnitHonorLevel and readable(UnitHonorLevel("player")) or nil }
+        end
+    end
+    return honorCurrency()
+end
+Tally.honorInPlay = honorInPlay -- (for /tally honor and the tests)
 
 function Tally.snapshot()
     local snapshot = { now = GetTime(), money = readable(GetMoney()) }
@@ -167,7 +186,7 @@ local events = CreateFrame("Frame")
 Tally.events = events
 for _, event in ipairs({
     "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYER_XP_UPDATE", "UPDATE_EXHAUSTION",
-    "PLAYER_LEVEL_UP", "UPDATE_FACTION", "HONOR_XP_UPDATE", "PLAYER_MONEY", "ENABLE_XP_GAIN",
+    "PLAYER_LEVEL_UP", "UPDATE_FACTION", "HONOR_XP_UPDATE", "CURRENCY_DISPLAY_UPDATE", "PLAYER_MONEY", "ENABLE_XP_GAIN",
     "DISABLE_XP_GAIN", "PLAYER_MAX_LEVEL_UPDATE",
 }) do
     pcall(events.RegisterEvent, events, event) -- an event this client lacks must not break the rest

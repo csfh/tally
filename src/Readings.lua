@@ -10,7 +10,9 @@
 --       reputation = { name, standing, lo, hi, label, color },  the watched faction; nil if none
 --                                                            (standing within lo..hi; label the standing's name;
 --                                                            color {r,g,b} the standing's colour, optional)
---       honor = { cur, total, level },                       nil if honor is not in play
+--       honor = { cur, total, level }                        honor levels (UnitHonor); or, on the Classic client where
+--             | { points, cap },                             honor is a currency, the points held and the currency's
+--                                                            cap (nil if it has none); nil if honor is not in play
 --   }
 --
 --   local readings = Readings.new(settings)       settings.goldStep: gold per fill of the Gold bar (default 10)
@@ -127,6 +129,17 @@ end
 
 local function readHonor(snapshot)
     local honor = snapshot.honor
+    local points = honor and number(honor.points)
+    if points then -- honor as a currency: no level to fill towards, only a cap if the game gives one
+        local cap = number(honor.cap)
+        cap = cap and cap > 0 and cap or nil
+        return {
+            label = "HONOR",
+            percent = cap and percent(points, cap) or "",
+            numbers = comma(points) .. (cap and (" / " .. comma(cap)) or ""),
+            fill = cap and min(1, points / cap) or nil,
+        }
+    end
     local cur, total = honor and number(honor.cur), honor and number(honor.total)
     if not (cur and total and total > 0) then return nil end
     return {

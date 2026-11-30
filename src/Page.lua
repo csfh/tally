@@ -103,7 +103,7 @@ local STATES = {
     { key = "xp", label = "Experience", tip = "Level progress, with the rested bonus. Skipped at max level." },
     { key = "reputation", label = "Reputation", tip = "The faction you are watching. Skipped when you watch none." },
     { key = "honor", label = "Honor",
-      tip = "Honor progress and level. Skipped when the game reports no honor to earn." },
+      tip = "Honor: progress and level where the game has honor levels, otherwise the honor points you hold. Skipped when the game reports none." },
     { key = "gold", label = "Gold per hour", tip = "What you earn per hour this session, and the session's total." },
 }
 local STEP = { min = 1, max = 100, step = 1 }
@@ -215,9 +215,22 @@ SlashCmdList.TALLY = function(msg)
     if msg == "reset" then
         Tally.resetGold()
         print("|cff55ff55Tally|r gold per hour session started over")
+    elseif msg == "honor" then
+        -- what the game says about honor, for when the honor state does not show: a client that answers differently
+        -- from what Tally expects is visible here
+        local info = C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo and C_CurrencyInfo.GetCurrencyInfo(1901)
+        print("|cff55ff55Tally|r honor: UnitHonor=" .. tostring(UnitHonor and UnitHonor("player"))
+            .. " UnitHonorMax=" .. tostring(UnitHonorMax and UnitHonorMax("player"))
+            .. " currency 1901: " .. (type(info) == "table"
+                and ("quantity=" .. tostring(info.quantity) .. " max=" .. tostring(info.maxQuantity)
+                    .. " discovered=" .. tostring(info.discovered)) or tostring(info)))
+        local honor = Tally.honorInPlay and Tally.honorInPlay()
+        print("|cff55ff55Tally|r honor bar reads: " .. (honor and (honor.points
+            and ("points " .. tostring(honor.points) .. (honor.cap and (" of " .. honor.cap) or ""))
+            or (tostring(honor.cur) .. " / " .. tostring(honor.total))) or "nothing"))
     elseif msg == "" then
         Tally.openSettings()
     else
-        print("|cff55ff55Tally|r /tally - settings; /tally reset - start the gold per hour session over")
+        print("|cff55ff55Tally|r /tally - settings; /tally reset - start the gold per hour session over; /tally honor - what the game says about honor")
     end
 end
