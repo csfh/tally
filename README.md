@@ -9,8 +9,9 @@ Tally needs **Swatch** (it is listed as a hard dependency in `Tally.toc`) for it
 
 ## Installing
 
-For the Forever client (interface 16001). Copy the `src` folder into the game's `Interface/AddOns` folder and name the
-copy `Tally`.
+For the Forever client (interface 16001). Download `Tally-<version>.zip` from the
+[latest release](https://github.com/csfh/tally/releases/latest) and unzip it into the game's `Interface/AddOns` folder (the zip
+holds the `Tally` folder). Or, from a checkout, copy `src` into `Interface/AddOns` and name the copy `Tally`.
 
 ## Tests
 
