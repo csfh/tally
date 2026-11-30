@@ -15,7 +15,7 @@ holds the `Tally` folder). Or, from a checkout, copy `src` into `Interface/AddOn
 
 ## Tests
 
-Offline, from the repository root: `lua5.1 tools/test_<name>.lua`. `wow-scripts/run_tests.sh` (the wow-scripts repository,
+Offline, from the repository root: `lua5.1 tools/test_<name>.lua`. `brassware/scripts/run_tests.sh` (the brassware repository,
 with the repositories side by side) runs the tests of every addon.
 
 ## Licence

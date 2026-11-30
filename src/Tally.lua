@@ -12,7 +12,7 @@ local _, Tally = ...
 _G.Tally = Tally
 
 -- The media the bar asks Swatch for, { LibSharedMedia type, name }. One table, so tools/ can check each is registered
--- (wow-scripts/tests/test_media.lua) and nothing else spells these names.
+-- (brassware/scripts/tests/test_media.lua) and nothing else spells these names.
 Tally.MEDIA = {
     fill = { "statusbar", "Swatch Satin" },    -- greyscale: tinted per state
     face = { "background", "Swatch Inset" },   -- the dark trough behind the fill
