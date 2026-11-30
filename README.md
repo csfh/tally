@@ -1,0 +1,22 @@
+# Tally
+
+Part of **Brassware**, our set of World of Warcraft addons (Almanac, Atelier, Brassware, Halo, Swatch, Tally, Toaster). With the Brassware addon installed, this addon's
+minimap button is shown in its flyout instead of on the minimap's rim.
+
+A status bar you click through: experience, reputation, honor and gold per hour in one bar.
+
+Tally needs **Swatch** (it is listed as a hard dependency in `Tally.toc`) for its bar textures. Atelier is optional: with it, the bar's parts can be restyled.
+
+## Installing
+
+For the Forever client (interface 16001). Copy the `src` folder into the game's `Interface/AddOns` folder and name the
+copy `Tally`.
+
+## Tests
+
+Offline, from the repository root: `lua5.1 tools/test_<name>.lua`. `wow-scripts/run_tests.sh` (the wow-scripts repository,
+with the repositories side by side) runs the tests of every addon.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE).
