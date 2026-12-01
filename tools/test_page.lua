@@ -107,7 +107,7 @@ w.game.money = w.game.money + 50000
 w.tally.update()
 local buttons = {}
 for _, frame in ipairs(ofKind(w, "Button")) do
-    if frame.calls.SetText and frame.text == "Reset gold session" then buttons[#buttons + 1] = frame end
+    if frame.calls.SetText and frame.text == "Reset sessions" then buttons[#buttons + 1] = frame end
 end
 is(#buttons, 1, "there is a reset button")
 w.tally.bar.frame.scripts.OnClick(w.tally.bar.frame, "LeftButton") -- onto a state, then gold

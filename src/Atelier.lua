@@ -27,7 +27,7 @@ local PARTS = {
     { "spark", "Spark", "Texture", "glow", "glow" },
     { "label", "Label", "FontString", "label", "label" },
     { "percent", "Percent", "FontString", "barText", "barText" },
-    { "extra", "Rested Note", "FontString", "barText", "barText" },
+    { "extra", "Note (rested, rate)", "FontString", "barText", "barText" },
     { "numbers", "Numbers", "FontString", "barText", "barText" },
 }
 
@@ -36,7 +36,7 @@ local SAMPLES = {
     { key = "xp", label = "Experience", snapshot = { xp = { cur = 1200, total = 5000, level = 12, rested = 800 } } },
     { key = "reputation", label = "Reputation", snapshot = { reputation = {
         name = "Stormwind", label = "Friendly", standing = 9500, lo = 9000, hi = 21000, color = { 0.1, 0.7, 0.2 } } } },
-    { key = "honor", label = "Honor", snapshot = { honor = { cur = 400, total = 1000, level = 3 } } },
+    { key = "honor", label = "Honor", snapshot = { honor = { points = 12500, cap = 25000 } } },
     { key = "gold", label = "Gold per hour", snapshot = { now = 3600, money = 630000 } },
 }
 

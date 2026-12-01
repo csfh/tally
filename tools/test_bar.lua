@@ -109,9 +109,9 @@ is(alphas(sb.game.secondary), "0,0,0", "and leaving Edit Mode takes them away ag
 sb.env.TallyDB.hideSecondary = false
 sb.tally.update()
 is(alphas(sb.game.secondary), "1,1,1", "the page switch off: the stock bar is left as it was")
-local plain = boot({}) -- no second container at all (a client without one): nothing to tuck, nothing breaks
-plain.boot()
-check(plain.tally.bar ~= nil, "no second container: the bar is still made")
+local bare = boot({}) -- no second container at all (a client without one): nothing to tuck, nothing breaks
+bare.boot()
+check(bare.tally.bar ~= nil, "no second container: the bar is still made")
 
 --------------------------------------------------------------------------------
 -- Clicking through the states
@@ -155,6 +155,10 @@ check(honorNow.cur == nil, "both honor sources present: not the stuck honor leve
 local none = boot({ classicHonor = true, honorCurrency = { name = "Honor Points", quantity = 0, maxQuantity = 0, discovered = false } })
 none.boot()
 check(none.tally.honorInPlay() == nil, "classic honor never earned (not discovered): nothing to show")
+-- the same on the real client (both APIs present): never earned honor shows nothing, not the stuck level 1
+local never = boot({ honor = 0, honorLevel = 1, honorCurrency = { name = "Honor Points", quantity = 0, maxQuantity = 25000, discovered = false } })
+never.boot()
+check(never.tally.honorInPlay() == nil, "both honor sources present, honor never earned: nothing to show (not the stuck level)")
 local silent = boot({ classicHonor = true })
 silent.boot()
 check(silent.tally.honorInPlay() == nil, "classic honor the game does not answer for: nothing to show")
@@ -201,6 +205,76 @@ local after = count(cb.percent, "SetText")
 onUpdate(cb.frame, 5)
 is(count(cb.percent, "SetText"), after, "off the gold state the once-a-second redraw does nothing")
 check(after > ticks, "(a click redraws)")
+
+--------------------------------------------------------------------------------
+-- Honor and reputation: the rate on the bar, the detail in the tooltip, the session
+--------------------------------------------------------------------------------
+
+local function tipText(world)
+    local out, tip = {}, world.env.GameTooltip
+    for _, call in ipairs(tip.calls.AddLine or {}) do out[#out + 1] = tostring(call[1]) end
+    for _, call in ipairs(tip.calls.AddDoubleLine or {}) do out[#out + 1] = tostring(call[1]) .. "=" .. tostring(call[2]) end
+    return table.concat(out, "|")
+end
+
+local s = boot({ faction = { name = "Stormwind", reaction = 4, currentStanding = 9500, currentReactionThreshold = 9000,
+        nextReactionThreshold = 21000 },
+    honorCurrency = { name = "Honor Points", quantity = 2000, maxQuantity = 25000, discovered = true } })
+s.boot()
+local hb = s.tally.bar
+s.click("LeftButton") -- reputation
+is(hb.extra.text, "11.5k to Honored", "no rate in the first minute: what is left to the next standing")
+s.game.time = s.game.time + 3600
+s.game.faction.currentStanding = 10700
+s.game.honorCurrency.quantity = 5000
+s.fire("UPDATE_FACTION")
+is(hb.extra.text, "+1.2k/hr \194\183 8h 35m", "reputation: the rate an hour and the time to the next standing on the bar")
+hb.frame.scripts.OnEnter(hb.frame)
+local rep = tipText(s)
+check(rep:find("Session=+1,200", 1, true) and rep:find("Honored=", 1, true) and rep:find("To Honored=10,300", 1, true),
+    "reputation tooltip: the session and what is left to the next standing")
+check(rep:find("Shift-right-click: reset this session", 1, true), "reputation tooltip: it can be reset")
+s.click("LeftButton") -- honor
+is(hb.extra.text, "+3k/hr \194\183 6h 40m", "honor: the rate an hour (3,000 earned in the hour), though honor was shown last")
+hb.frame.scripts.OnEnter(hb.frame)
+check(tipText(s):find("To cap=20,000", 1, true), "honor tooltip: what is left to the cap")
+-- the honor session counts while another state is shown
+s.click("LeftButton") -- gold
+s.game.time = s.game.time + 3600
+s.game.honorCurrency.quantity = 8000
+s.fire("CURRENCY_DISPLAY_UPDATE")
+s.click("RightButton") -- back to honor
+is(hb.extra.text, "+3k/hr \194\183 5h 40m", "honor earned while gold was shown still counts (6,000 over two hours)")
+-- it ticks, slower than gold
+s.game.time = s.game.time + 3600
+local slowTicks = count(hb.extra, "SetText")
+hb.frame.scripts.OnUpdate(hb.frame, 1)
+is(count(hb.extra, "SetText"), slowTicks, "honor does not redraw after one second")
+hb.frame.scripts.OnUpdate(hb.frame, 4.5)
+is(count(hb.extra, "SetText"), slowTicks + 1, "...but does after five")
+is(hb.extra.text, "+2k/hr \194\183 8h 30m", "and the rate fell as time passed with nothing earned")
+-- shift-right-click starts only the shown state's session over
+s.game.shift = true
+s.click("RightButton")
+s.game.shift = false
+is(hb.extra.text, "17k to cap", "shift-right-click on honor starts its session over (no rate again, what is left instead)")
+s.click("LeftButton") -- gold
+s.click("LeftButton") -- xp
+s.click("LeftButton") -- reputation
+is(hb.extra.text, "+400/hr \194\183 25h 45m", "...and left reputation's alone (1,200 over its three hours)")
+s.tally.resetSession()
+is(hb.extra.text, "10.3k to Honored", "resetSession() with no state starts every session over")
+-- an honor at the cap says so
+s.game.honorCurrency.quantity = 25000
+s.fire("CURRENCY_DISPLAY_UPDATE")
+s.click("LeftButton") -- honor
+is(hb.extra.text, "AT CAP", "honor at its cap says AT CAP")
+
+-- the tooltip on a state with no session offers no reset
+local x = boot({})
+x.boot()
+x.tally.bar.frame.scripts.OnEnter(x.tally.bar.frame)
+check(not tipText(x):find("reset this session", 1, true), "experience has no session to reset")
 
 --------------------------------------------------------------------------------
 -- Nothing to show, max level, switches

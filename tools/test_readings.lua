@@ -99,6 +99,10 @@ is(plain.label, "REP \194\183 Orgrimmar", "rep label without a standing")
 is(plain.color[2], 0.6, "rep falls back to its own colour")
 local maxed = r.read("reputation", snap({ reputation = { name = "X", standing = 42000, lo = 42000, hi = 42000 } }))
 check(maxed.numbers == "Maxed" and maxed.percent == "" and maxed.fill == 1, "a maxed faction reads Maxed, full")
+check(r.read("reputation", snap({ reputation = { name = "X", standing = 42000 } })) == nil,
+    "a faction whose thresholds the game does not give is no data, not maxed")
+check(r.read("reputation", snap({ reputation = { name = "X", standing = 9500, hi = 21000 } })) == nil,
+    "a faction without its lower threshold is no data")
 check(r.read("reputation", snap()) == nil, "no watched faction is no data")
 check(r.read("reputation", snap({ reputation = { name = "" } })) == nil, "a nameless faction is no data")
 
@@ -177,6 +181,117 @@ liveReadings.resetGold(snap({ now = 0, money = 0 }))
 is(liveReadings.read("gold", snap({ now = 1, money = 50000 })).fill, 0.5, "before the setting changes")
 live.goldStep = 20
 is(liveReadings.read("gold", snap({ now = 1, money = 50000 })).fill, 0.25, "the setting is read live")
+
+--------------------------------------------------------------------------------
+-- Honor and reputation sessions: the rate, the time to go
+--------------------------------------------------------------------------------
+
+is(F.compact(0), "0", "compact zero")
+is(F.compact(999), "999", "compact under a thousand")
+is(F.compact(1234), "1.2k", "compact thousands")
+is(F.compact(25000), "25k", "compact drops a trailing .0")
+is(F.compact(1500000), "1.5m", "compact millions")
+is(F.compact(999.6), "1k", "compact rounds up into the next unit")
+is(F.compact(420, true), "+420", "compact signed")
+is(F.compact(-1500, true), "-1.5k", "compact negative")
+is(F.compact(-0.2, true), "+0", "compact: a loss that rounds to nothing is +0, not -0")
+is(F.duration(10), "<1m", "duration under a minute")
+is(F.duration(45 * 60), "45m", "duration minutes")
+is(F.duration(3 * 3600 + 20 * 60), "3h 20m", "duration hours")
+is(F.duration(50 * 3600), "2d 2h", "duration days")
+is(F.duration(200 * 3600), "7d+", "duration beyond a week")
+
+local function lines(reading)
+    local out = {}
+    for _, line in ipairs(reading.details or {}) do out[#out + 1] = line[1] .. "=" .. line[2] end
+    return table.concat(out, "; ")
+end
+
+-- honor: a session that starts at the first snapshot that has honor, counts only what goes up
+local h = Readings.new()
+local function honorAt(now, held, cap) return snap({ now = now, honor = { points = held, cap = cap or 25000 } }) end
+check(h.read("honor", honorAt(0, 1000)).details == nil, "no session before the first observation: no details")
+is(h.read("honor", honorAt(0, 1000)).extra, "24k to cap", "...but the bar still says how much is left")
+h.observe(snap({ now = 0 })) -- login before the game knew its honor: nothing to start from yet
+check(h.read("honor", honorAt(0, 1000)).details == nil, "a snapshot without honor starts no session")
+h.observe(honorAt(100, 1000))
+h.observe(honorAt(130, 1600))
+local firstMinute = h.read("honor", honorAt(130, 1600))
+is(firstMinute.extra, "23.4k to cap", "no rate in the first minute: what is left to the cap instead")
+is(lines(firstMinute), "Session=+600; Rate=--; To cap=23,400", "the session is shown from the start, the rate is not")
+h.observe(honorAt(160, 1600))
+local warm = h.read("honor", honorAt(160, 1600))
+is(warm.extra, "+36k/hr \194\183 39m", "600 honor in a minute is 36k an hour, and 39 minutes to the cap")
+is(lines(warm), "Session=+600; Rate=+36,000 /hr; To cap=23,400; cap in=39m", "the time to the cap at that rate")
+-- read changes nothing: reading the same snapshot again says the same
+is(h.read("honor", honorAt(160, 1600)).extra, "+36k/hr \194\183 39m", "reading twice changes nothing")
+h.observe(honorAt(170, 1600))
+h.observe(honorAt(170, 1600))
+is(lines(h.read("honor", honorAt(170, 1600))):match("Session=[^;]+"), "Session=+600", "observing the same snapshot twice counts once")
+-- spending honor is not a loss
+h.observe(honorAt(200, 100))
+is(lines(h.read("honor", honorAt(200, 100))):match("Session=[^;]+"), "Session=+600", "spending honor does not lower the session")
+h.observe(honorAt(230, 400))
+is(lines(h.read("honor", honorAt(230, 400))):match("Session=[^;]+"), "Session=+900", "...and earning after it counts from the new low")
+-- at the cap
+h.observe(honorAt(300, 25000))
+local full = h.read("honor", honorAt(300, 25000))
+is(full.extra, "AT CAP", "at the cap the bar says so, in place of a rate")
+check(not lines(full):find("To cap"), "at the cap there is nothing to go")
+-- no cap: a session and a rate, nothing to go towards
+local free = Readings.new()
+free.observe(snap({ now = 0, honor = { points = 10 } }))
+free.observe(snap({ now = 3600, honor = { points = 1010 } }))
+local uncap = free.read("honor", snap({ now = 3600, honor = { points = 1010 } }))
+is(uncap.extra, "+1k/hr", "uncapped honor still has a rate")
+is(lines(uncap), "Session=+1,000; Rate=+1,000 /hr", "...and no cap to go to")
+-- the honor-level path has no session
+local lv = Readings.new()
+lv.observe(snap({ now = 0, honor = { cur = 1, total = 10 } }))
+check(lv.read("honor", snap({ honor = { cur = 1, total = 10 } })).details == nil, "honor levels have no session")
+
+-- reputation: net change, a session per faction
+local function repAt(now, standing, name)
+    return snap({ now = now, reputation = { name = name or "Stormwind", label = "Friendly", nextLabel = "Honored",
+        standing = standing, lo = 9000, hi = 21000 } })
+end
+local p = Readings.new()
+p.observe(repAt(0, 9500))
+p.observe(repAt(3600, 10700))
+local pr = p.read("reputation", repAt(3600, 10700))
+is(pr.extra, "+1.2k/hr \194\183 8h 35m", "reputation rate and time to the next standing")
+is(lines(pr), "Session=+1,200; Rate=+1,200 /hr; To Honored=10,300; Honored in=8h 35m", "reputation: what is left to the next standing")
+p.observe(repAt(3700, 10600))
+is(lines(p.read("reputation", repAt(3700, 10600))):match("Session=[^;]+"), "Session=+1,100", "a loss of reputation counts")
+p.observe(repAt(3800, 500, "Orgrimmar"))
+is(p.read("reputation", repAt(3800, 500, "Orgrimmar")).extra, "20.5k to Honored", "another faction starts a session of its own: no rate, what is left")
+is(lines(p.read("reputation", repAt(3800, 500, "Orgrimmar"))):match("Session=[^;]+"), "Session=+0", "...from nothing")
+check(p.read("reputation", repAt(3800, 10600, "Stormwind")).details == nil,
+    "a reading of a faction that is not the session's gets none of that session's numbers")
+local nolabel = Readings.new()
+nolabel.observe(snap({ now = 0, reputation = { name = "X", standing = 5, lo = 0, hi = 100 } }))
+is(lines(nolabel.read("reputation", snap({ now = 1, reputation = { name = "X", standing = 5, lo = 0, hi = 100 } }))),
+    "Session=+0; Rate=--; To next standing=95", "with no name for the next standing, it is the next standing")
+local top = Readings.new()
+local maxedRep = snap({ now = 0, reputation = { name = "X", standing = 42000, lo = 42000, hi = 42000 } })
+top.observe(maxedRep)
+is(lines(top.read("reputation", maxedRep)), "Session=+0; Rate=--", "a maxed faction has a session and nothing to go")
+
+-- resets
+local rs = Readings.new()
+rs.observe(honorAt(0, 100))
+rs.observe(honorAt(60, 700))
+rs.resetSession(honorAt(60, 700), "honor")
+is(lines(rs.read("honor", honorAt(60, 700))):match("Session=[^;]+"), "Session=+0", "resetting honor starts it over")
+rs.observe(honorAt(120, 800))
+is(lines(rs.read("honor", honorAt(120, 800))):match("Session=[^;]+"), "Session=+100", "...and it counts from there")
+rs.resetSession(honorAt(120, 800), "nonsense")
+is(lines(rs.read("honor", honorAt(120, 800))):match("Session=[^;]+"), "Session=+100", "an unknown state resets nothing")
+local everything = snap({ now = 0, money = 100, honor = { points = 5 }, reputation = { name = "X", standing = 5, lo = 0, hi = 9 } })
+rs.resetAll(everything)
+is(rs.read("gold", everything).numbers, "session +0c", "resetAll: gold")
+is(lines(rs.read("honor", everything)):match("Session=[^;]+"), "Session=+0", "resetAll: honor")
+is(lines(rs.read("reputation", everything)):match("Session=[^;]+"), "Session=+0", "resetAll: reputation")
 
 --------------------------------------------------------------------------------
 -- Which state shows

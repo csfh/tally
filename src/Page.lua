@@ -7,16 +7,15 @@
 --   Page.button(parent, width, text)
 --   Page.check(parent, text, tooltip)    a checkbox with its label; :SetOn(enabled) greys it out (and its label)
 --   Page.slider(parent, width, spec, format, onChange)   the game's minimal slider with steppers; :Set(value) moves it
---                                        without calling onChange. spec = { min, max, step }, format(value) its label
+--                                        without calling onChange. spec = { min, max, step }, format(value) its label.
+--                                        .hit is the widget that takes the mouse (for a tooltip)
 --
---   /tally          opens this page          /tally reset     starts the Gold per hour session over
+--   /tally          opens this page          /tally reset     starts the gold, honor and reputation sessions over
 
 local _, Tally = ...
 local Page = {}
-Tally.Page = Page
 
 local L = { GAP = 8, GROUP = 16, CONTROL = 22 }
-Page.L = L
 local PAD = 16
 local MUTED = { 0.6, 0.6, 0.65 }
 
@@ -72,13 +71,14 @@ function Page.slider(parent, width, spec, format, onChange)
                 if not quiet then onChange(value) end
             end, holder)
         end
-        function holder:Set(value)
+        holder.hit = slider.Slider or slider -- (the holder takes no mouse: the widget under the pointer does)
+        function holder.Set(_, value)
             quiet = true
             slider.Slider:SetValue(value)
             if slider.FormatValue then slider:FormatValue(value) end
             quiet = false
         end
-        function holder:SetOn(enabled) if slider.SetEnabled then slider:SetEnabled(enabled and true or false) end end
+        function holder.SetOn(_, enabled) if slider.SetEnabled then slider:SetEnabled(enabled and true or false) end end
     else
         local plain = CreateFrame("Slider", nil, holder, "OptionsSliderTemplate")
         plain:SetPoint("LEFT"); plain:SetPoint("RIGHT")
@@ -89,8 +89,9 @@ function Page.slider(parent, width, spec, format, onChange)
         plain:SetScript("OnValueChanged", function(_, value)
             if not quiet then onChange(value) end
         end)
-        function holder:Set(value) quiet = true; plain:SetValue(value); quiet = false end
-        function holder:SetOn(enabled) plain:SetEnabled(enabled and true or false) end
+        holder.hit = plain
+        function holder.Set(_, value) quiet = true; plain:SetValue(value); quiet = false end
+        function holder.SetOn(_, enabled) plain:SetEnabled(enabled and true or false) end
     end
     return holder
 end
@@ -101,9 +102,9 @@ end
 
 local STATES = {
     { key = "xp", label = "Experience", tip = "Level progress, with the rested bonus. Skipped at max level." },
-    { key = "reputation", label = "Reputation", tip = "The faction you are watching. Skipped when you watch none." },
+    { key = "reputation", label = "Reputation", tip = "The faction you are watching, with this session's gain, the rate an hour and the time to the next standing in the tooltip. Skipped when you watch none." },
     { key = "honor", label = "Honor",
-      tip = "Honor: the honor points you hold, filled towards the cap; honor level progress only on a client without that currency. Skipped when the game reports none." },
+      tip = "Honor: the honor points you hold, filled towards the cap, with this session's gain, the rate an hour and the time to the cap in the tooltip. Honor level progress only on a client without that currency. Skipped when the game reports none." },
     { key = "gold", label = "Gold per hour", tip = "What you earn per hour this session, and the session's total." },
 }
 local STEP = { min = 1, max = 100, step = 1 }
@@ -171,13 +172,13 @@ local function createPanel()
         Tally.update()
     end)
     slider:SetPoint("TOPLEFT", stepLabel, "BOTTOMLEFT", 0, -4)
-    Page.tooltip(slider, "Gold bar fill",
+    Page.tooltip(slider.hit, "Gold bar fill",
         "The Gold per hour bar fills with every this many gold of the session's gain, then starts over.")
-    local reset = Page.button(panel, 160, "Reset gold session")
+    local reset = Page.button(panel, 160, "Reset sessions")
     reset:SetPoint("TOPLEFT", slider, "BOTTOMLEFT", 0, -L.GAP)
-    reset:SetScript("OnClick", function() Tally.resetGold() end)
-    Page.tooltip(reset, "Reset the session",
-        "Starts the Gold per hour session over now. Also shift-right-click on the bar, or /tally reset.")
+    reset:SetScript("OnClick", function() Tally.resetSession() end)
+    Page.tooltip(reset, "Reset the sessions",
+        "Starts the gold, honor and reputation sessions over now: their totals and rates an hour. Shift-right-click on the bar starts only the one shown; /tally reset is this button.")
 
     local minimap = heading("Minimap", reset, L.GROUP)
     minimapCheck = Page.check(panel, "Show the minimap button", "A button on the minimap's rim that opens this page.")
@@ -223,12 +224,13 @@ SLASH_TALLY1 = "/tally"
 SlashCmdList.TALLY = function(msg)
     msg = (msg or ""):lower():match("^%s*(.-)%s*$")
     if msg == "reset" then
-        Tally.resetGold()
-        print("|cff55ff55Tally|r gold per hour session started over")
+        Tally.resetSession()
+        print("|cff55ff55Tally|r gold, honor and reputation sessions started over")
     elseif msg == "honor" then
         -- what the game says about honor, for when the honor state does not show: a client that answers differently
         -- from what Tally expects is visible here
-        local info, id = Tally.findHonorCurrency and Tally.findHonorCurrency()
+        local info, id
+        if Tally.findHonorCurrency then info, id = Tally.findHonorCurrency() end
         print("|cff55ff55Tally|r honor: UnitHonor=" .. tostring(UnitHonor and UnitHonor("player"))
             .. " UnitHonorMax=" .. tostring(UnitHonorMax and UnitHonorMax("player"))
             .. " UnitHonorLevel=" .. tostring(UnitHonorLevel and UnitHonorLevel("player")))
@@ -244,6 +246,6 @@ SlashCmdList.TALLY = function(msg)
     elseif msg == "" then
         Tally.openSettings()
     else
-        print("|cff55ff55Tally|r /tally - settings; /tally reset - start the gold per hour session over; /tally honor - what the game says about honor")
+        print("|cff55ff55Tally|r /tally - settings; /tally reset - start the gold, honor and reputation sessions over; /tally honor - what the game says about honor")
     end
 end

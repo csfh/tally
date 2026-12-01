@@ -106,7 +106,7 @@ function W.boot(config, addon)
         },
         C_Reputation = { GetWatchedFactionData = function() return game.faction end },
         FACTION_BAR_COLORS = { [4] = { r = 0.1, g = 0.7, b = 0.2 } },
-        FACTION_STANDING_LABEL4 = "Friendly",
+        FACTION_STANDING_LABEL4 = "Friendly", FACTION_STANDING_LABEL5 = "Honored",
         IsShiftKeyDown = function() return game.shift end,
         GameTooltip = newObject("tooltip"),
         issecretvalue = function(value) return value == game.secret end,

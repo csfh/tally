@@ -7,7 +7,8 @@
 --   Tally.draw(parts, reading)                  shows a reading (Readings.lua); nil or Readings.NONE shows "No data"
 --
 --   parts = { frame, face, fills = { xp, reputation, honor, gold }, rested, overlay, gloss, spark,
---             label, percent, extra, numbers, textures = { fill, face, border, gloss, spark } }
+--             label, percent, extra, numbers, textures = { fill, face, border, gloss, spark },
+--             reading = what was last drawn (set by draw) }
 -- Each state has a fill of its own, one on top of the other with only the shown state's visible, so Atelier can style
 -- them apart (Atelier.lua). The rested ghost, the frame's black backing and the placement are Tally's alone.
 
@@ -116,6 +117,7 @@ end
 
 function Tally.draw(parts, reading)
     reading = reading or Tally.Readings.NONE
+    parts.reading = reading -- (the tooltip reads its details from it)
     local color = reading.color
     parts.overlay:SetBackdropBorderColor(color[1], color[2], color[3], 0.9)
     parts.label:SetText(reading.label or "")

@@ -27,6 +27,7 @@ Tally.DEFAULT_SIZE = { 571, 17 }
 
 -- Saved in TallyDB. The gold session is not saved: it lives in memory and starts over with every login and /reload.
 Tally.DEFAULTS = {
+    schema = 1,                                                             -- the shape of the saved settings (MIGRATIONS below)
     enabled = { xp = true, reputation = true, honor = true, gold = true }, -- the page's switches
     goldStep = 10,                                                          -- gold per fill of the Gold bar
     last = "xp",                                                            -- the state the bar was left on
@@ -45,11 +46,27 @@ local function fill(into, from)
     end
 end
 
--- The saved settings, with whatever is missing put in. Valid once the addon has loaded (ADDON_LOADED for "Tally").
-function Tally.db()
+-- Each change to the shape of the saved settings, in order: MIGRATIONS[n] takes TallyDB from schema n - 1 to n, in place.
+-- The stored schema says which have run, so each runs once; it should still be safe to run twice. None yet: 1 is the
+-- first schema. Do not rename a saved key without one here.
+local MIGRATIONS = {}
+
+-- The saved settings, with the migrations they are owed and whatever is missing put in. Done once at load (ADDON_LOADED
+-- for "Tally", Bar.lua) and by resetSettings; db() only hands the table out (the minimap asks for it every frame).
+function Tally.loadDB()
     TallyDB = type(TallyDB) == "table" and TallyDB or {}
+    local stored = type(TallyDB.schema) == "number" and TallyDB.schema or 1 -- (settings from before schemas: the same shape)
+    for version = stored + 1, Tally.DEFAULTS.schema do
+        if MIGRATIONS[version] then MIGRATIONS[version](TallyDB) end
+    end
+    TallyDB.schema = math.max(stored, Tally.DEFAULTS.schema)
     fill(TallyDB, Tally.DEFAULTS)
     return TallyDB
+end
+
+-- The saved settings. Valid once the addon has loaded (ADDON_LOADED for "Tally").
+function Tally.db()
+    return type(TallyDB) == "table" and TallyDB or Tally.loadDB()
 end
 
 -- Switch a state on or off. Not off if it is the last one on (the bar always has a state to show): false then.
@@ -70,7 +87,7 @@ end
 function Tally.resetSettings()
     local db = Tally.db()
     for key in pairs(db) do db[key] = nil end
-    return Tally.db()
+    return Tally.loadDB()
 end
 
 -- A value that may be secret (combat restrictions): nil when it is, so a reading can treat it as no data.
