@@ -1,6 +1,6 @@
 # Tally
 
-Part of **Brassware**, our set of World of Warcraft addons (Almanac, Atelier, Automaton, Brassware, Halo, Swatch, Tally, Tether, Toaster). With the Brassware addon installed, this addon's
+Part of **Brassware**, our set of World of Warcraft addons (Almanac, Atelier, Automaton, Brassware, Garrison, Halo, Swatch, Tally, Tether, Toaster). With the Brassware addon installed, this addon's
 minimap button is shown in its flyout instead of on the minimap's rim.
 
 A status bar you click through: experience, reputation, honor and gold per hour in one bar.
