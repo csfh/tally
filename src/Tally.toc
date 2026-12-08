@@ -1,0 +1,16 @@
+## Interface: 16001
+## Title: Tally
+## Notes: Removes the ticks from the game's experience and reputation bars, fills them with the game's cooldown bar texture in calmer colours, and writes their text in Fira Sans Bold, outlined, with a shadow: on the experience and reputation bars, the name on the left, what is left to go in the middle and the rate per hour on the right. Left-click the main bar to cycle it between experience, reputation and gold.
+## Version: 0.7.2
+## SavedVariablesPerCharacter: TallyDB
+## IconTexture: Interface\AddOns\Tally\Media\Tally
+## AddonCompartmentFunc: Tally_OnAddonCompartmentClick
+## AddonCompartmentFuncOnEnter: Tally_OnAddonCompartmentEnter
+## AddonCompartmentFuncOnLeave: Tally_OnAddonCompartmentLeave
+## Dependencies: Swatch
+## X-License: MIT
+
+Tally.lua
+Labels.lua
+View.lua
+Page.lua
