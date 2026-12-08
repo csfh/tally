@@ -27,6 +27,8 @@ the game.
 Offline, from the repository root: `lua5.1 tools/test_tally.lua` and `lua5.1 tools/test_labels.lua`. Lint: `luacheck .`. The Addon Compartment line:
 `lua5.1 tools/check_compartment.lua tally` from `wow/`.
 
-## Licence
+## License
 
-MIT (see `LICENSE`).
+MIT. See [LICENSE](LICENSE). Copyright (c) 2026 Christoffer Hallas.
+
+If you send a pull request or other contribution, you agree to the [CLA](CLA.md).
